@@ -1,0 +1,140 @@
+name: F-Droid repository
+
+# Collects the newest APKs from the GitHub Releases of every app in apps.txt,
+# builds one signed F-Droid index and publishes it with GitHub Pages.
+#
+# Runs when an app repo announces a release (repository_dispatch), every six
+# hours as a fallback, and by hand.
+#
+# One-time setup:
+#   1. Settings > Pages > Source: GitHub Actions.
+#   2. Repository secrets (the repo key signs the index only, not the APKs):
+#        FDROID_KEYSTORE           the repo keystore, base64-encoded
+#        FDROID_KEYSTORE_PASSWORD  its store password
+#        FDROID_KEY_ALIAS          its key alias
+#        FDROID_KEY_PASSWORD       its key password
+
+on:
+  repository_dispatch:
+    types: [app-released]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fdroid-repo
+  cancel-in-progress: false
+
+env:
+  # How many recent releases of each app stay in the repository.
+  KEEP_RELEASES: 3
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Ubuntu's packaged fdroidserver (2.2) cannot read resources.arsc from
+      # current Android Gradle Plugin builds.
+      - name: Install fdroidserver
+        run: pip install fdroidserver==2.4.6
+
+      - name: Collect apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p fdroid/repo fdroid/metadata
+          grep -vE '^\s*(#|$)' apps.txt | while read -r app_id source; do
+            echo "== ${app_id} from ${source}"
+            gh release list -R "${source}" --exclude-drafts --exclude-pre-releases \
+              --limit "${KEEP_RELEASES}" --json tagName --jq '.[].tagName' |
+            while read -r tag; do
+              mkdir -p "dl/${app_id}/${tag}"
+              gh release download "${tag}" -R "${source}" --pattern '*.apk' --dir "dl/${app_id}/${tag}"
+              for apk in "dl/${app_id}/${tag}"/*.apk; do
+                # Unique names, so two apps can both attach app-release.apk.
+                cp "${apk}" "fdroid/repo/${app_id}_${tag}.apk"
+              done
+            done
+
+            git clone -q --depth 1 "https://github.com/${source}.git" "src/${app_id}"
+            if [ -d "src/${app_id}/fastlane/metadata/android" ]; then
+              cp -r "src/${app_id}/fastlane/metadata/android" "fdroid/metadata/${app_id}"
+            fi
+            {
+              if [ -f "src/${app_id}/.fdroid.yml" ]; then cat "src/${app_id}/.fdroid.yml"; fi
+              grep -q '^SourceCode:' "src/${app_id}/.fdroid.yml" 2>/dev/null || {
+                echo "WebSite: https://github.com/${source}"
+                echo "SourceCode: https://github.com/${source}"
+                echo "IssueTracker: https://github.com/${source}/issues"
+                echo "Changelog: https://github.com/${source}/releases"
+              }
+            } > "fdroid/metadata/${app_id}.yml"
+          done
+          ls -la fdroid/repo
+          test -n "$(ls fdroid/repo/*.apk 2>/dev/null)" || { echo "No APK found in any release."; exit 1; }
+
+      - name: Write repository config
+        env:
+          KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
+        run: |
+          test -n "$KEYSTORE" || { echo "FDROID_KEYSTORE secret is missing."; exit 1; }
+          cd fdroid
+          echo "$KEYSTORE" | base64 -d > keystore.p12
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          name="${GITHUB_REPOSITORY#*/}"
+          cat > config.yml <<YAML
+          repo_url: https://${owner}.github.io/${name}/repo
+          repo_name: Ornix Labs
+          repo_description: >-
+            Apps by Ornix Labs. Updates come straight from the developers.
+          repo_icon: icon.png
+          archive_older: 0
+          sdk_path: ${ANDROID_HOME}
+          repo_keyalias: {env: FDROID_KEY_ALIAS}
+          keystore: keystore.p12
+          keystorepass: {env: FDROID_KEYSTORE_PASSWORD}
+          keypass: {env: FDROID_KEY_PASSWORD}
+          keydname: CN=Ornix Labs, O=Ornix Labs
+          YAML
+          chmod 0600 config.yml keystore.p12
+          mkdir -p repo/icons
+          # fdroidserver checks repo_icon from the working folder and reads it from repo/icons.
+          cp ../icon.png icon.png
+          cp icon.png repo/icons/icon.png
+
+      # Key settings come from the environment, so a password made of digits
+      # stays a string and no secret is written to config.yml.
+      - name: Build the signed index
+        env:
+          FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
+          FDROID_KEY_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
+          FDROID_KEY_PASSWORD: ${{ secrets.FDROID_KEY_PASSWORD }}
+        run: |
+          cd fdroid
+          fdroid update --create-metadata --pretty
+          rm -f keystore.p12 config.yml
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: fdroid
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
