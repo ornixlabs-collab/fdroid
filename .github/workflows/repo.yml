@@ -124,6 +124,8 @@ jobs:
           cd fdroid
           fdroid update --create-metadata --pretty
           rm -f keystore.p12 config.yml
+          # Replace fdroidserver's plain web page with the Ornix Labs one.
+          python3 ../site/build.py
 
       - uses: actions/upload-pages-artifact@v3
         with:

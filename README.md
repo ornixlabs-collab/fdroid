@@ -35,3 +35,5 @@ The repository key signs the index only; each app keeps its own APK signing key.
 - **Secrets** (Settings → Secrets and variables → Actions): `FDROID_KEYSTORE` (the keystore, base64), `FDROID_KEYSTORE_PASSWORD`, `FDROID_KEY_ALIAS`, `FDROID_KEY_PASSWORD`.
 - **Pages** (Settings → Pages): Source **GitHub Actions**.
 - `icon.png` is the repository's icon in F-Droid.
+- [`site/build.py`](site/build.py) replaces fdroidserver's plain web page with the Ornix Labs page, at the site root and at `repo/`.
+- [`brand/`](brand) holds the Ornix Labs logo files.
