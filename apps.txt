@@ -1,4 +1,4 @@
 # One app per line: <application id> <owner/repo on GitHub>
 # The repo publishes signed APKs as GitHub Release assets and keeps its store
 # listing in fastlane/metadata/android/ and its F-Droid fields in .fdroid.yml.
-site.minhazul.amalmuhasabah ornixlabs-collab/amal-muhasabah
+io.github.ornixlabs_collab.amalmuhasabah ornixlabs-collab/amal-muhasabah

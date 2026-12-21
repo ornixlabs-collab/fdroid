@@ -62,6 +62,13 @@ jobs:
               mkdir -p "dl/${app_id}/${tag}"
               gh release download "${tag}" -R "${source}" --pattern '*.apk' --dir "dl/${app_id}/${tag}"
               for apk in "dl/${app_id}/${tag}"/*.apk; do
+                # Skip APKs built under another package name (for example
+                # releases from before an app was renamed).
+                apk_id=$(python3 -c 'import sys; from fdroidserver import common; print(common.get_apk_id(sys.argv[1])[0])' "${apk}")
+                if [ "${apk_id}" != "${app_id}" ]; then
+                  echo "   skip ${tag}: package ${apk_id}"
+                  continue
+                fi
                 # Unique names, so two apps can both attach app-release.apk.
                 cp "${apk}" "fdroid/repo/${app_id}_${tag}.apk"
               done
