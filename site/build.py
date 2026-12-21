@@ -51,6 +51,9 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center;padding:48px 0 64px}
 h1{font-family:Manrope,Inter,sans-serif;font-weight:300;font-size:clamp(36px,6vw,58px);line-height:1.1;margin:14px 0 18px;letter-spacing:-.01em}
 .lead{color:var(--mist);font-size:18px;margin:0 0 28px;max-width:540px}
+.hint{margin:16px 0 0;color:var(--mist);font-size:14px}
+.note{margin:-12px 0 16px;color:var(--mist);max-width:640px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .actions{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--gold);cursor:pointer;font:600 15px Inter,system-ui,sans-serif}
 .btn.primary{background:linear-gradient(135deg,#F7DFA0,#D8A548 55%,#B88531);color:var(--midnight);border-color:transparent}
@@ -71,7 +74,7 @@ h2{font-family:Manrope,Inter,sans-serif;font-weight:500;font-size:28px;margin:10
 .steps li{counter-increment:s;background:var(--onyx);border:1px solid var(--line);border-radius:20px;padding:24px;color:var(--mist)}
 .steps li::before{content:counter(s,decimal-leading-zero);display:block;font-family:Manrope,Inter,sans-serif;font-size:13px;font-weight:600;letter-spacing:.3em;color:var(--gold);margin-bottom:10px}
 .steps strong{color:var(--ivory);display:block;margin-bottom:4px}
-.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:20px}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
 .app{display:grid;grid-template-columns:88px minmax(0,1fr);gap:20px;align-items:start}
 .app img{width:88px;height:88px;border-radius:22px;border:1px solid var(--line)}
 .app h3{margin:0;font-family:Manrope,Inter,sans-serif;font-size:22px;font-weight:600}
@@ -82,7 +85,7 @@ h2{font-family:Manrope,Inter,sans-serif;font-weight:500;font-size:28px;margin:10
 .links{display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
 .fp{font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mist);word-break:break-all;margin:0}
 footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mist);font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
-@media (max-width:820px){.hero{grid-template-columns:1fr;gap:32px;padding-top:24px}.steps{grid-template-columns:1fr}.word span{display:none}}
+@media (max-width:820px){.hero{grid-template-columns:1fr;gap:32px;padding-top:24px}.steps{grid-template-columns:1fr}.word span{display:none}.hint{display:none}}
 @media (max-width:520px){.app{grid-template-columns:1fr;gap:16px}.app img{width:72px;height:72px;border-radius:18px}}
 .rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
 .d1{animation-delay:.08s}.d2{animation-delay:.18s}.d3{animation-delay:.28s}.d4{animation-delay:.38s}.d5{animation-delay:.5s}
@@ -117,7 +120,8 @@ def page(prefix, data, fingerprint):
         icon_src = prefix + icon['name'].lstrip('/') if isinstance(icon, dict) and icon.get('name') else prefix + 'icons/icon.png'
         apk = prefix + latest['file']['name'].lstrip('/')
         alt = f'<div class="alt" lang="bn">{esc(name_bn)}</div>' if name_bn and name_bn != name else ''
-        links = [f'<a href="{esc(apk)}">Download APK</a>']
+        apk_size = size(latest['file']['size'])
+        links = [f'<a href="{esc(apk)}">Download APK ({apk_size})</a>']
         if meta.get('sourceCode'):
             links.append(f'<a href="{esc(meta["sourceCode"])}">Source code</a>')
         if meta.get('changelog'):
@@ -127,7 +131,7 @@ def page(prefix, data, fingerprint):
 <div>
 <h3>{esc(name)}</h3>{alt}
 <p>{esc(text(meta.get('summary')))}</p>
-<ul class="meta"><li>Version {esc(latest['manifest']['versionName'])}</li><li>{size(latest['file']['size'])}</li><li>Updated {date(latest['added'])}</li><li>{esc(meta.get('license', ''))}</li></ul>
+<ul class="meta"><li>Version {esc(latest['manifest']['versionName'])}</li><li>Updated {date(latest['added'])}</li><li>{esc(meta.get('license', ''))} licence</li></ul>
 <div class="links">{' '.join(links)}</div>
 </div>
 </article>''')
@@ -140,6 +144,10 @@ def page(prefix, data, fingerprint):
 <title>Ornix Labs · F-Droid repository</title>
 <meta name="description" content="Add the Ornix Labs repository to F-Droid and get our apps with automatic updates.">
 <meta name="theme-color" content="#0B1020">
+<meta property="og:title" content="Ornix Labs · F-Droid repository">
+<meta property="og:description" content="Add the Ornix Labs repository to F-Droid and get our apps with automatic updates.">
+<meta property="og:image" content="{address}/icons/icon.png">
+<meta property="og:url" content="{address}/">
 <link rel="icon" href="{prefix}icons/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Manrope:wght@300;500;600&display=swap" rel="stylesheet">
@@ -156,16 +164,17 @@ def page(prefix, data, fingerprint):
 <div class="rise d1">
 <p class="eyebrow">F-DROID REPOSITORY</p>
 <h1>Our apps, straight to your phone.</h1>
-<p class="lead">Add this repository to F-Droid once. You get every Ornix Labs app and each new version as an automatic update, signed by us.</p>
+<p class="lead">Add this repository to F-Droid once. You get every Ornix Labs app, and each new version arrives as an automatic update, signed by Ornix Labs.</p>
 <div class="actions">
 <a class="btn primary" href="{esc(add_link)}">Add to F-Droid</a>
 <a class="btn ghost" href="https://f-droid.org/">Get F-Droid</a>
 </div>
+<p class="hint">On a computer? Scan the QR code with your phone.</p>
 </div>
 <div class="card qr">
 <img src="{prefix}index.png" alt="QR code that adds this repository in F-Droid">
 <p>Scan with F-Droid, or copy the link</p>
-<div class="field"><label for="repo-link" class="sr" style="position:absolute;left:-9999px">Repository link</label><input id="repo-link" value="{esc(share_link)}" readonly><button type="button" id="copy">Copy</button></div>
+<div class="field"><label for="repo-link" class="sr">Repository link</label><input id="repo-link" value="{esc(share_link)}" readonly><button type="button" id="copy" aria-live="polite">Copy</button></div>
 </div>
 </div>
 <section aria-labelledby="apps-h" class="rise d3">
@@ -179,18 +188,19 @@ def page(prefix, data, fingerprint):
 <p class="eyebrow">HOW TO ADD</p>
 <h2 id="how-h">Three steps</h2>
 <ol class="steps">
-<li><strong>Install F-Droid</strong>From f-droid.org, if it isn't on your phone yet.</li>
-<li><strong>Add this repository</strong>Tap “Add to F-Droid” on your phone, or in F-Droid open Settings → Repositories → + and paste the link.</li>
-<li><strong>Install and relax</strong>Search for the app and install it. Updates arrive on their own.</li>
+<li><strong>Install F-Droid</strong>Download it from <a href="https://f-droid.org/">f-droid.org</a> if it isn't on your phone yet.</li>
+<li><strong>Add this repository</strong>Tap “Add to F-Droid” on your phone or scan the QR code. Or add the link under Settings → Repositories.</li>
+<li><strong>Install the app</strong>Search for it in F-Droid and install it. New versions arrive as updates.</li>
 </ol>
 </section>
 <section aria-labelledby="fp-h" class="rise d5">
 <p class="eyebrow">VERIFY</p>
 <h2 id="fp-h">Repository fingerprint</h2>
+<p class="note">F-Droid checks this SHA-256 fingerprint when you add the repository, so you know the apps come from Ornix Labs. The link and QR code above already contain it.</p>
 <p class="fp">{esc(' '.join(fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)))}</p>
 </section>
 </main>
-<footer><span>© {datetime.now(timezone.utc).year} Ornix Labs</span><span>Index updated {date(repo['timestamp'])}</span></footer>
+<footer><span>© {datetime.now(timezone.utc).year} Ornix Labs · <a href="https://github.com/ornixlabs-collab">GitHub</a> · <a href="https://github.com/ornixlabs-collab/fdroid">About this repository</a></span><span>Index updated {date(repo['timestamp'])}</span></footer>
 </div>
 <script>
 document.getElementById('copy').addEventListener('click', function () {{
