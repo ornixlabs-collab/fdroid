@@ -51,7 +51,6 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center;padding:48px 0 64px}
 h1{font-family:Manrope,Inter,sans-serif;font-weight:300;font-size:clamp(36px,6vw,58px);line-height:1.1;margin:14px 0 18px;letter-spacing:-.01em}
 .lead{color:var(--mist);font-size:18px;margin:0 0 28px;max-width:540px}
-.lead-bn{color:var(--mist);margin:-14px 0 28px;font-size:16px}
 .actions{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--gold);cursor:pointer;font:600 15px Inter,system-ui,sans-serif}
 .btn.primary{background:linear-gradient(135deg,#F7DFA0,#D8A548 55%,#B88531);color:var(--midnight);border-color:transparent}
@@ -85,7 +84,20 @@ h2{font-family:Manrope,Inter,sans-serif;font-weight:500;font-size:28px;margin:10
 footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mist);font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 @media (max-width:820px){.hero{grid-template-columns:1fr;gap:32px;padding-top:24px}.steps{grid-template-columns:1fr}.word span{display:none}}
 @media (max-width:520px){.app{grid-template-columns:1fr;gap:16px}.app img{width:72px;height:72px;border-radius:18px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.rise{animation:rise .9s cubic-bezier(.22,1,.36,1) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.18s}.d3{animation-delay:.28s}.d4{animation-delay:.38s}.d5{animation-delay:.5s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.brand svg{animation:glow 6s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(216,165,72,0))}50%{filter:drop-shadow(0 0 10px rgba(216,165,72,.45))}}
+.qr{animation:rise .9s cubic-bezier(.22,1,.36,1) .2s both,float 9s ease-in-out 1.2s infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.btn,.card,.steps li,.field button,.meta li{transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease,border-color .35s ease,background-color .35s ease,filter .35s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background-size:200% 100%;background-image:linear-gradient(110deg,#F7DFA0 0%,#D8A548 35%,#F2D28A 50%,#D8A548 65%,#B88531 100%);transition:background-position .8s ease,transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease}
+.btn.primary:hover{background-position:100% 0;box-shadow:0 10px 30px -10px rgba(216,165,72,.55)}
+.app:hover,.steps li:hover{transform:translateY(-4px);border-color:#3A4466;box-shadow:0 18px 40px -24px rgba(0,0,0,.8)}
+a{transition:color .25s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 '''
 
 
@@ -135,17 +147,16 @@ def page(prefix, data, fingerprint):
 </head>
 <body>
 <div class="wrap">
-<header class="top">
+<header class="top rise">
 <a class="brand" href="{prefix}index.html" aria-label="Ornix Labs">{MARK.format(s=40, i=1, w=3.5)}<span class="word">ORNIX<span>LABS</span></span></a>
 <a class="btn ghost" href="https://github.com/ornixlabs-collab">GitHub</a>
 </header>
 <main>
 <div class="hero">
-<div>
+<div class="rise d1">
 <p class="eyebrow">F-DROID REPOSITORY</p>
 <h1>Our apps, straight to your phone.</h1>
 <p class="lead">Add this repository to F-Droid once. You get every Ornix Labs app and each new version as an automatic update, signed by us.</p>
-<p class="lead-bn" lang="bn">F-Droid-এ একবার যোগ করুন, তারপর সব আপডেট নিজে থেকেই আসবে।</p>
 <div class="actions">
 <a class="btn primary" href="{esc(add_link)}">Add to F-Droid</a>
 <a class="btn ghost" href="https://f-droid.org/">Get F-Droid</a>
@@ -157,14 +168,14 @@ def page(prefix, data, fingerprint):
 <div class="field"><label for="repo-link" class="sr" style="position:absolute;left:-9999px">Repository link</label><input id="repo-link" value="{esc(share_link)}" readonly><button type="button" id="copy">Copy</button></div>
 </div>
 </div>
-<section aria-labelledby="apps-h">
+<section aria-labelledby="apps-h" class="rise d3">
 <p class="eyebrow">{count} APP{'S' if count != 1 else ''}</p>
 <h2 id="apps-h">In this repository</h2>
 <div class="apps">
 {''.join(cards)}
 </div>
 </section>
-<section aria-labelledby="how-h">
+<section aria-labelledby="how-h" class="rise d4">
 <p class="eyebrow">HOW TO ADD</p>
 <h2 id="how-h">Three steps</h2>
 <ol class="steps">
@@ -173,7 +184,7 @@ def page(prefix, data, fingerprint):
 <li><strong>Install and relax</strong>Search for the app and install it. Updates arrive on their own.</li>
 </ol>
 </section>
-<section aria-labelledby="fp-h">
+<section aria-labelledby="fp-h" class="rise d5">
 <p class="eyebrow">VERIFY</p>
 <h2 id="fp-h">Repository fingerprint</h2>
 <p class="fp">{esc(' '.join(fingerprint[i:i + 2] for i in range(0, len(fingerprint), 2)))}</p>
